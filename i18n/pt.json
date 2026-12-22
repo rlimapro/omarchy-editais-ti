@@ -1,0 +1,79 @@
+{
+  "title.left": "Editais",
+  "title.right": "TI",
+  "tooltip.none": "Nenhum edital de TI novo",
+  "fact.new": {
+    "one": "%1 edital novo desde a última olhada",
+    "other": "%1 editais novos desde a última olhada"
+  },
+  "fact.quiet": "Nada novo hoje · bons estudos",
+  "fact.closing": {
+    "one": "%1 encerra esta semana",
+    "other": "%1 encerram esta semana"
+  },
+  "fact.vacancies": {
+    "one": "%1 vaga de TI aberta",
+    "other": "%1 vagas de TI abertas"
+  },
+  "fact.checked": "Coletado %1",
+  "fact.collecting": "Folheando o PCI Concursos…",
+  "fact.error": "O PCI não respondeu · nova tentativa em 1 h",
+  "fact.none": "Nenhum edital de TI aberto agora",
+  "when.today": "hoje às %1",
+  "map.open": "Mapa do Brasil",
+  "map.back": "Voltar à lista",
+  "map.hint": "Clique num estado aceso",
+  "map.national": "Nacional",
+  "map.stateEditais": {
+    "one": "%1 · %2 edital",
+    "other": "%1 · %2 editais"
+  },
+  "map.noneIn": "%1 · nada aberto",
+  "region.only": "Só %1",
+  "action.refresh": "Coletar agora",
+  "action.collecting": "Coletando…",
+  "action.dismiss": "Dispensar",
+  "row.vacancies": {
+    "one": "%1 vaga",
+    "other": "%1 vagas"
+  },
+  "empty": "Nenhum edital de TI aberto ainda. Os novos aparecem aqui assim que o PCI Concursos publicar.",
+  "footer": "PCI Concursos · próxima coleta %1",
+  "footer.off": "PCI Concursos · coleta diária desligada",
+  "time.minutes": {
+    "one": "há %1 min",
+    "other": "há %1 min"
+  },
+  "time.hours": {
+    "one": "há %1 h",
+    "other": "há %1 h"
+  },
+  "time.days": {
+    "one": "ontem",
+    "other": "há %1 dias"
+  },
+  "row.days": {
+    "one": "dia",
+    "other": "dias"
+  },
+  "row.until": "até %1",
+  "row.today": "hoje",
+  "stamp.new": "NOVO",
+  "row.moreIt": {
+    "one": "+%1 cargo de TI",
+    "other": "+%1 cargos de TI"
+  },
+  "row.otherPositions": {
+    "one": "+%1 outro cargo",
+    "other": "+%1 outros cargos"
+  },
+  "fact.never": "Primeira olhada no PCI Concursos…",
+  "empty.never": "Consultando o PCI Concursos pela primeira vez. Daqui em diante, todo edital de TI publicado lá aparece aqui.",
+  "error.network": "Não foi possível acessar o PCI Concursos. Nova tentativa em 1 hora; a lista abaixo é da última coleta boa.",
+  "error.parse": "A página do PCI Concursos mudou e não pôde ser lida. O plugin precisa de atualização; a lista abaixo é da última coleta boa.",
+  "row.opens": "abre %1",
+  "row.suspended": "suspenso",
+  "row.undated": "sem data",
+  "row.noSalary": "salário não informado",
+  "row.reserve": "cadastro reserva"
+}

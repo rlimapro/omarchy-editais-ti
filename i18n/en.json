@@ -1,0 +1,79 @@
+{
+  "title.left": "IT",
+  "title.right": "exams",
+  "tooltip.none": "No new IT exams",
+  "fact.new": {
+    "one": "%1 new edital since you last looked",
+    "other": "%1 new editais since you last looked"
+  },
+  "fact.quiet": "Nothing new today · good studying",
+  "fact.closing": {
+    "one": "%1 closes this week",
+    "other": "%1 close this week"
+  },
+  "fact.vacancies": {
+    "one": "%1 IT vacancy open",
+    "other": "%1 IT vacancies open"
+  },
+  "fact.checked": "Checked %1",
+  "fact.collecting": "Leafing through PCI Concursos…",
+  "fact.error": "PCI didn't answer · trying again in an hour",
+  "fact.none": "No IT exam open right now",
+  "when.today": "today at %1",
+  "map.open": "Map of Brazil",
+  "map.back": "Back to the list",
+  "map.hint": "Click a lit state",
+  "map.national": "Nationwide",
+  "map.stateEditais": {
+    "one": "%1 · %2 edital",
+    "other": "%1 · %2 editais"
+  },
+  "map.noneIn": "%1 · nothing open",
+  "region.only": "Only %1",
+  "action.refresh": "Check now",
+  "action.collecting": "Checking…",
+  "action.dismiss": "Dismiss",
+  "row.vacancies": {
+    "one": "%1 vacancy",
+    "other": "%1 vacancies"
+  },
+  "empty": "No open IT edital yet. New ones show up here as soon as PCI Concursos publishes them.",
+  "footer": "PCI Concursos · next check %1",
+  "footer.off": "PCI Concursos · daily check off",
+  "time.minutes": {
+    "one": "%1 min ago",
+    "other": "%1 min ago"
+  },
+  "time.hours": {
+    "one": "%1 h ago",
+    "other": "%1 h ago"
+  },
+  "time.days": {
+    "one": "yesterday",
+    "other": "%1 days ago"
+  },
+  "row.days": {
+    "one": "day",
+    "other": "days"
+  },
+  "row.until": "until %1",
+  "row.today": "today",
+  "stamp.new": "NEW",
+  "row.moreIt": {
+    "one": "+%1 more IT position",
+    "other": "+%1 more IT positions"
+  },
+  "row.otherPositions": {
+    "one": "+%1 other position",
+    "other": "+%1 other positions"
+  },
+  "fact.never": "First look at PCI Concursos…",
+  "empty.never": "Checking PCI Concursos for the first time. From then on, every IT edital it publishes shows up here.",
+  "error.network": "PCI Concursos could not be reached. Trying again in an hour; the list below is from the last good check.",
+  "error.parse": "PCI Concursos' page changed and could not be read. The plugin needs an update; the list below is from the last good check.",
+  "row.opens": "opens %1",
+  "row.suspended": "suspended",
+  "row.undated": "no date",
+  "row.noSalary": "pay not given",
+  "row.reserve": "reserve list"
+}
