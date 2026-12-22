@@ -616,6 +616,7 @@ BarWidget {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function map(): void { root.open(); root.mode = "map" }
     function refresh(): void { root.refresh() }
     function unread(): string { return String(root.unseen) }
   }

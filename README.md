@@ -3,6 +3,11 @@
 Tells you when a Brazilian public exam (*concurso*) publishes an edital with IT
 positions.
 
+![Editais TI: the list of editais as tickets, and the map of Brazil](preview.png)
+
+<sub>Preview with demo data: Guarulhos and IFSP are real editais; Vale do Sol and
+the other lit states are made up.</sub>
+
 Once a day the plugin reads the list of open concursos on
 [PCI Concursos](https://www.pciconcursos.com.br/concursos/), keeps the editais that
 are new since its last look, and checks whether any of their positions is in IT. Each
@@ -69,6 +74,7 @@ Nothing downloaded is kept: no PDFs, no pages. In
 
 ```bash
 omarchy-shell io.github.rlimapro.editais-ti toggle    # open, close
+omarchy-shell io.github.rlimapro.editais-ti map       # open on the map
 omarchy-shell io.github.rlimapro.editais-ti refresh   # check PCI now
 omarchy-shell io.github.rlimapro.editais-ti unread    # prints the count
 ```

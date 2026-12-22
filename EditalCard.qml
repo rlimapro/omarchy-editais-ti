@@ -114,7 +114,7 @@ Item {
     // Where, and when it came out; clear of the stamp.
     Row {
       id: placeRow
-      width: parent.width - (card.entry.unread ? stamp.width + Style.space(14) : 0)
+      width: parent.width
       spacing: Style.space(6)
       height: Math.max(place.implicitHeight, Style.space(14))
 
@@ -216,7 +216,7 @@ Item {
       }
       Text {
         anchors.baseline: pay.baseline
-        width: Math.max(0, payRow.width - pay.width - payRow.spacing)
+        width: Math.max(0, payRow.width - pay.width - payRow.spacing - (card.entry.unread ? stamp.width + Style.space(8) : 0))
         elide: Text.ElideRight
         textFormat: Text.PlainText
         text: card.entry.vacancies > 0
@@ -234,8 +234,9 @@ Item {
     id: stamp
     visible: card.entry.unread
     anchors.right: parent.right
-    anchors.rightMargin: card.stubWidth + Style.space(10)
-    y: card.pad - Style.space(2)
+    anchors.rightMargin: card.stubWidth + Style.space(12)
+    anchors.bottom: parent.bottom
+    anchors.bottomMargin: card.pad - Style.space(1)
     width: stampText.implicitWidth + Style.space(12)
     height: stampText.implicitHeight + Style.space(4)
     radius: Style.space(3)
