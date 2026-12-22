@@ -49,7 +49,7 @@ BarWidget {
   readonly property double lastCheck: store.lastSuccess
   readonly property bool neverChecked: store.lastSuccess === 0
   readonly property var editais: store.editais
-    .filter(function(e) { return !root.hidden[e.id] })
+    .filter(function(e) { return !root.hidden[e.id] && Model.isOpen(e, root.nowTick) })
     .map(function(e) { return root.readLocally && e.unread ? Object.assign({}, e, { unread: false }) : e })
 
   readonly property bool collecting: collector.running
@@ -121,13 +121,17 @@ BarWidget {
   }
   function checkDue() {
     nowTick = Date.now() / 1000
-    if (!autoCheck || !home || collecting) return
+    if (!autoCheck) { schedule(); return }
+    if (!home || collecting) return
     if (Model.isDue(store, nowTick, checkHour)) collector.running = true
     else schedule()
   }
   function schedule() {
-    if (!autoCheck || collecting) { dueTimer.stop(); return }
-    var s = Model.secondsUntilDue(store, Date.now() / 1000, checkHour)
+    if (collecting) { dueTimer.stop(); return }
+    var now = Date.now() / 1000
+    // Wake at midnight too, when editais that closed yesterday leave the list.
+    var s = Model.secondsToMidnight(now)
+    if (autoCheck) s = Math.min(s, Model.secondsUntilDue(store, now, checkHour))
     dueTimer.interval = Math.max(1000, Math.min(s * 1000 + 1000, 3600000))
     dueTimer.restart()
   }

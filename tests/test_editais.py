@@ -63,12 +63,16 @@ class Classifier(unittest.TestCase):
         "Segurança da Informação",
         "Administrador de Banco de Dados",
         "Analista de Infraestrutura de TI",
+        "Gestor em Políticas Públicas e Gestão Educacional Tecnologia da Informação/Banco de Dados",
     ]
     NOT_IT = [
         "Técnico de Desenvolvimento Infantil",
         "Agente de Desenvolvimento Infantil",
         "Instrutor de Informática",
         "Professor de Informática",
+        "Professor de Educação Básica Informática",
+        "Professor de Tecnologia da Informação",
+        "Instrutor de Cursos Livres de Informática",
         "Monitor de Informática Educativa",
         "Analista Organizacional",
         "Assistente Administrativo",
@@ -275,6 +279,82 @@ class Collect(unittest.TestCase):
             ed.collect(store, now + 6, lambda: "<html>new layout</html>", lambda u: "", "pt",
                        lambda n, l: None, pause=0, min_entries=1)
             self.assertEqual(store.state["error"], "parse")
+
+    def today_plus(self, now, days):
+        import datetime as dt
+        d = dt.date.fromtimestamp(now) + dt.timedelta(days=days)
+        return d.strftime("%d/%m/%Y")
+
+    def test_reopened_after_its_card_left(self):
+        now = int(time.time())
+        self.run_collect(now, listing(entry("a", "Org A", "Motorista")))
+        self.run_collect(now + 1, listing(entry("a", "Org A", "Motorista"),
+                                          entry("b", "Org B", "Programador", ce=self.today_plus(now, 3))))
+        # Sign-up closes; the card leaves at the next run.
+        later = now + 5 * 86400
+        _, state = self.run_collect(later, listing(entry("a", "Org A", "Motorista"),
+                                                   entry("b", "Org B", "Programador", ce=self.today_plus(now, 3))))
+        self.assertEqual(state["editais"], [])
+        page = listing(entry("a", "Org A", "Motorista"),
+                       entry("b-reaberto", "Org B", "Programador", kind="ea",
+                             ce="Reaberto até<br>" + self.today_plus(later, 10)))
+        new, state = self.run_collect(later + 60, page)
+        self.assertEqual([e["org"] for e in new], ["Org B"])
+        self.assertTrue(new[0]["reopened"] and new[0]["unread"])
+        self.assertEqual(new[0]["url"], N + "b-reaberto")
+        self.assertIn("Reaberto", ed.notification_for(new[0], "pt")[1])
+        self.assertEqual(len(self.sent), 2)
+
+    def test_reopened_before_its_card_left(self):
+        now = int(time.time())
+        self.run_collect(now, listing(entry("a", "Org A", "Motorista")))
+        yesterday = self.today_plus(now, -1)
+        # Found on a run whose prune comes after; force a closed card in place.
+        self.run_collect(now + 1, listing(entry("a", "Org A", "Motorista"), entry("b", "Org B", "Programador")))
+        with ed.Store(self.dir) as store:
+            store.state["editais"][0]["deadline"] = "%s-%s-%s" % tuple(reversed(yesterday.split("/")))
+            store.state["editais"][0]["unread"] = False
+            store.save()
+        page = listing(entry("a", "Org A", "Motorista"), entry("b", "Org B", "Programador"),
+                       entry("b-reaberto", "Org B", "Programador", kind="ea",
+                             ce="Reaberto até<br>" + self.today_plus(now, 10)))
+        new, state = self.run_collect(now + 2, page)
+        self.assertEqual(len(new), 1)
+        self.assertTrue(state["editais"][0]["reopened"] and state["editais"][0]["unread"])
+
+    def test_dismissed_stays_away(self):
+        now = int(time.time())
+        self.run_collect(now, listing(entry("a", "Org A", "Motorista")))
+        _, state = self.run_collect(now + 1, listing(entry("a", "Org A", "Motorista"), entry("b", "Org B", "Programador")))
+        old_home = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = self.tmp.name
+        try:
+            os.rename(self.dir, os.path.join(self.tmp.name, "omarchy-editais-ti"))
+            self.dir = os.path.join(self.tmp.name, "omarchy-editais-ti")
+            ed.main(["dismiss", state["editais"][0]["id"]])
+        finally:
+            if old_home is None:
+                del os.environ["XDG_STATE_HOME"]
+            else:
+                os.environ["XDG_STATE_HOME"] = old_home
+        page = listing(entry("a", "Org A", "Motorista"),
+                       entry("b-reaberto", "Org B", "Programador", kind="ea",
+                             ce="Reaberto até<br>" + self.today_plus(now, 10)))
+        new, state = self.run_collect(now + 2, page)
+        self.assertEqual((new, state["editais"]), ([], []))
+
+    def test_kept_cards_are_judged_again(self):
+        now = int(time.time())
+        self.run_collect(now, listing(entry("a", "Org A", "Motorista")))
+        self.run_collect(now + 1, listing(entry("a", "Org A", "Motorista"),
+                                          entry("b", "Org B", "Programador"), entry("c", "Org C", "Programador")))
+        with ed.Store(self.dir) as store:
+            store.state["editais"][0]["itPositions"] = ["Professor de Educação Básica Informática", "Programador"]
+            store.state["editais"][1]["itPositions"] = ["Instrutor de Informática"]
+            store.save()
+        with ed.Store(self.dir) as store:
+            self.assertEqual([e["itPositions"] for e in store.state["editais"]], [["Programador"]])
+            self.assertEqual(store.state["editais"][0]["otherPositions"], 1)
 
     def test_closed_editais_leave(self):
         now = int(time.time())

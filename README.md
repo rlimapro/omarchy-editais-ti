@@ -54,19 +54,27 @@ A position is IT when its name says so: *Tecnologia da Informação*, TI or TIC,
 *Ciência da Computação*, *Engenharia de Software*, *Ciência de Dados*, *Banco de
 Dados*, *Segurança da Informação*, *Cibersegurança*, *Redes de Computadores*,
 *Infraestrutura de TI*, *Suporte em TI*, *Programador*, *Desenvolvedor*,
-*Processamento de Dados*, *DevOps*, and similar. Teaching posts (*Instrutor* or
-*Professor de Informática*) and exam subjects (*Noções de Informática*) are not.
+*Processamento de Dados*, *DevOps*, and similar. Teaching posts (*Professor*,
+*Instrutor*, *Monitor*… of any subject) and exam subjects (*Noções de Informática*)
+are not. Kept tickets are judged again whenever the plugin runs, so a better rule
+fixes old ones too.
 
-An extended or reopened concurso shows up on PCI under a new link; the plugin
-recognises it and updates the deadline on its ticket without notifying again.
+PCI gives one pay per edital, the highest of all its positions: when the edital has
+other positions too, the ticket shows it as a ceiling (*até R$ …*).
+
+An extended concurso shows up on PCI under a new link; the plugin recognises it and
+moves the deadline on its ticket without notifying again. A concurso that reopens
+after its sign-up closed is announced again, stamped **REABERTO**.
 
 ## What it keeps
 
 Nothing downloaded is kept: no PDFs, no pages. In
 `~/.local/state/omarchy-editais-ti/` (private to you) it keeps:
 
-- `state.json`: the IT editais found, with read marks. An edital leaves when its
-  sign-up closes.
+- `state.json`: the IT editais found, with read marks. A ticket leaves the panel at
+  midnight after its last day of sign-up (one without a date, 30 days after it was
+  found), or when you dismiss it with ×; a dismissed concurso does not come back,
+  even reopened.
 - `seen.json`: the links already judged, so nothing is judged twice. A link that
   leaves PCI's list is forgotten 30 days later.
 

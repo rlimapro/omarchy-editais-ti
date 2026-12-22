@@ -1,7 +1,7 @@
 // node tests/model.test.js — exercises Model.js without the shell.
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(".pragma library", "")
-const M = new Function(src + "; return { parseState, isDue, secondsUntilDue, lastSlot, daysLeft, windowProgress, splitOrg, byState, sorted, unreadCount, stateAt }")()
+const M = new Function(src + "; return { isOpen, secondsToMidnight, parseState, isDue, secondsUntilDue, lastSlot, daysLeft, windowProgress, splitOrg, byState, sorted, unreadCount, stateAt }")()
 
 let tests = 0
 function test(name, fn) { fn(); tests++; console.log("ok -", name) }
@@ -79,6 +79,19 @@ test("new first, then soonest to close", () => {
     { id: "c", unread: true, deadline: "2027-03-01", published: 1 }
   ]
   assert.deepStrictEqual(M.sorted(list, now).map(e => e.id), ["c", "b", "a"])
+})
+
+test("closed editais are hidden from midnight on", () => {
+  const now = at(2026, 12, 22, 0, 30)
+  assert.strictEqual(M.isOpen({ deadline: "2026-12-21" }, now), false)
+  assert.strictEqual(M.isOpen({ deadline: "2026-12-22" }, now), true)
+  assert.strictEqual(M.isOpen({ deadline: "" }, now), true)
+  assert.strictEqual(M.secondsToMidnight(at(2026, 12, 22, 23, 59)), 61)
+})
+
+test("reopened survives parsing", () => {
+  const s = M.parseState(JSON.stringify({ editais: [Object.assign({}, good, { reopened: true })] }))
+  assert.strictEqual(s.editais[0].reopened, true)
 })
 
 console.log(tests + " tests passed")

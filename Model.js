@@ -162,10 +162,23 @@ function parseState(text) {
       deadline: isoDay(e.deadline),
       suspended: e.suspended === true,
       url: url,
-      unread: e.unread === true
+      unread: e.unread === true,
+      reopened: e.reopened === true
     })
   }
   return out
+}
+
+// Sign-up still open (or with no date to tell). The collector drops closed
+// editais when it runs; this hides them in between, from midnight on.
+function isOpen(e, now) {
+  return !e.deadline || daysLeft(e.deadline, now) >= 0
+}
+
+function secondsToMidnight(now) {
+  var d = new Date(now * 1000)
+  var next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 1)
+  return Math.max(1, Math.round(next.getTime() / 1000 - now))
 }
 
 // ---------------------------------------------------------------- schedule

@@ -117,7 +117,13 @@ ROLE_RE = re.compile(r"(" + ROLE_WORDS + r"[^,.;:()\n]{0,80})")
 NEXT_ROLE_RE = re.compile(r"\s+e\s+(?=" + ROLE_WORDS + r")")
 
 
+# Teaching posts, whatever subject they teach.
+TEACHING_RE = re.compile(r"^(professor|instrutor|monitor|educador|oficineiro|facilitador|docente|tutor)")
+
+
 def is_it(position):
+    if TEACHING_RE.match(norm(position)):
+        return False
     n = NOT_IT_RE.sub(" ", norm(position))
     return bool(IT_RE.search(n))
 
@@ -334,8 +340,24 @@ class Store:
         if not isinstance(self.state.get("editais"), list):
             self.state["editais"] = []
         self.seen = read_json(os.path.join(self.dir, "seen.json"), {"urls": {}, "signatures": {}})
-        self.seen.setdefault("urls", {})
-        self.seen.setdefault("signatures", {})
+        for table in ("urls", "signatures", "it", "dismissed"):
+            if not isinstance(self.seen.get(table), dict):
+                self.seen[table] = {}
+        # Judge kept cards again, so a better classifier fixes old ones too.
+        kept = []
+        for e in self.state["editais"]:
+            positions = [p for p in e.get("itPositions", []) if is_it(p)]
+            if not positions:
+                self.seen.setdefault("it", {}).pop(e.get("signature"), None)
+                continue
+            e["otherPositions"] = e.get("otherPositions", 0) + len(e.get("itPositions", [])) - len(positions)
+            e["itPositions"] = positions
+            kept.append(e)
+        self.state["editais"] = kept
+        # Concursos judged IT before "it" was kept: their cards say so.
+        for e in self.state["editais"]:
+            if e.get("signature"):
+                self.seen["it"].setdefault(e["signature"], int(time.time()))
         return self
 
     def save(self):
@@ -376,7 +398,7 @@ def prune(state, seen, listed_urls, listed_sigs, now):
             continue                                  # suspended, and for a month
         kept.append(e)
     state["editais"] = kept[:MAX_EDITAIS]
-    for key, listed in (("urls", listed_urls), ("signatures", listed_sigs)):
+    for key, listed in (("urls", listed_urls), ("signatures", listed_sigs), ("it", listed_sigs), ("dismissed", listed_sigs)):
         table = seen[key]
         for k in list(table):
             if k in listed:
@@ -394,10 +416,12 @@ WORDS = {
     "pt": {
         "vac": ("%d vaga", "%d vagas"), "until": "até %s", "reserve": "cadastro reserva",
         "many": "%d novos editais de TI", "national": "Nacional", "suspended": "suspenso",
+        "reopened": "Reaberto",
     },
     "en": {
         "vac": ("%d vacancy", "%d vacancies"), "until": "until %s", "reserve": "reserve list",
         "many": "%d new IT editais", "national": "Nationwide", "suspended": "suspended",
+        "reopened": "Reopened",
     },
 }
 
@@ -415,7 +439,7 @@ def notification_for(e, lang):
     w = WORDS[lang]
     place = w["national"] if e["uf"] == "BR" else e["uf"]
     head = clip("%s · %s" % (e["org"].split(" - ")[0], place), 90)
-    facts = [e["itPositions"][0]]
+    facts = ([w["reopened"]] if e.get("reopened") else []) + [e["itPositions"][0]]
     if e.get("vacancies"):
         one, many = w["vac"]
         facts.append((one if e["vacancies"] == 1 else many) % e["vacancies"])
@@ -482,6 +506,7 @@ def collect(store, now, fetch_listing, fetch_news, lang, notify_fn, pause=NEWS_P
     first = store.first_run or (not seen["urls"] and not state["editais"] and not state.get("lastSuccess"))
     new_editais = []
     fetched = 0
+    today = dt.date.fromtimestamp(now).isoformat()
 
     for entry in entries:
         sig = signature(entry)
@@ -491,14 +516,25 @@ def collect(store, now, fetch_listing, fetch_news, lang, notify_fn, pause=NEWS_P
             seen["urls"][entry["url"]] = now
             seen["signatures"][sig] = now
             continue
+        reopening = False
         if sig in seen["signatures"]:
-            # An extension or reopening of a concurso already judged: keep its
-            # card's deadline current, and say nothing.
-            for e in state["editais"]:
-                if e.get("signature") == sig and entry["deadline"]:
-                    e["deadline"] = entry["deadline"]
-            seen["urls"][entry["url"]] = now
-            continue
+            # A concurso already judged, under a new link: an extension, or a
+            # reopening after sign-up closed.
+            open_again = entry["deadline"] >= today if entry["deadline"] else False
+            card = next((e for e in state["editais"] if e.get("signature") == sig), None)
+            if card is not None:
+                seen["urls"][entry["url"]] = now
+                closed = bool(card.get("deadline")) and card["deadline"] < today
+                if entry["deadline"]:
+                    card["deadline"] = entry["deadline"]
+                if closed and open_again:
+                    card.update(unread=True, reopened=True, found=now, url=entry["url"], opens="")
+                    new_editais.append(card)
+                continue                               # still open: just the new date
+            if not (open_again and sig in seen["it"] and sig not in seen["dismissed"]):
+                seen["urls"][entry["url"]] = now
+                continue                               # not IT, dismissed, or not open
+            reopening = True                           # its card left: build it again
         needs_news = is_many(entry["positions"])
         if needs_news and fetched >= MAX_NEWS_PER_RUN:
             continue                                   # judged next run
@@ -513,6 +549,7 @@ def collect(store, now, fetch_listing, fetch_news, lang, notify_fn, pause=NEWS_P
         seen["signatures"][sig] = now
         if not verdict["positions"]:
             continue
+        seen["it"][sig] = now
         published = verdict["published"]
         if not published:
             # The list does not say when; the news page does, and it is one read.
@@ -540,11 +577,15 @@ def collect(store, now, fetch_listing, fetch_news, lang, notify_fn, pause=NEWS_P
             "suspended": entry["suspended"],
             "url": entry["url"],
             "unread": True,
+            "reopened": reopening,
         }
         new_editais.append(e)
 
     known = {e["id"] for e in state["editais"]}
     state["editais"] = [e for e in new_editais if e["id"] not in known] + state["editais"]
+    # Reopened cards that were still kept move to the top with the new ones.
+    fresh = [e for e in state["editais"] if e.get("unread")]
+    state["editais"] = fresh + [e for e in state["editais"] if not e.get("unread")]
     prune(state, seen, listed_urls, listed_sigs, now)
     state["lastSuccess"] = now
     state["error"] = ""
@@ -588,6 +629,9 @@ def main(argv):
             store.save()
             return 0
         if cmd == "dismiss" and len(argv) > 1:
+            for e in store.state["editais"]:
+                if e.get("id") == argv[1] and e.get("signature"):
+                    store.seen["dismissed"][e["signature"]] = int(time.time())
             store.state["editais"] = [e for e in store.state["editais"] if e.get("id") != argv[1]]
             store.save()
             return 0

@@ -75,5 +75,7 @@
   "row.suspended": "suspenso",
   "row.undated": "sem data",
   "row.noSalary": "salário não informado",
-  "row.reserve": "cadastro reserva"
+  "row.reserve": "cadastro reserva",
+  "stamp.reopened": "REABERTO",
+  "row.upTo": "até %1"
 }

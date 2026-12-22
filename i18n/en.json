@@ -75,5 +75,7 @@
   "row.suspended": "suspended",
   "row.undated": "no date",
   "row.noSalary": "pay not given",
-  "row.reserve": "reserve list"
+  "row.reserve": "reserve list",
+  "stamp.reopened": "REOPENED",
+  "row.upTo": "up to %1"
 }

@@ -208,7 +208,11 @@ Item {
       Text {
         id: pay
         textFormat: Text.PlainText
-        text: card.entry.salary || card.tr.t("row.noSalary")
+        // PCI gives the top pay of the whole edital: with other positions in
+        // it, that is a ceiling, not the IT position's pay.
+        text: !card.entry.salary ? card.tr.t("row.noSalary")
+          : card.entry.otherPositions > 0 || card.entry.itPositions.length > 1
+            ? card.tr.t("row.upTo").arg(card.entry.salary) : card.entry.salary
         color: card.foreground
         font.family: Style.font.family
         font.pixelSize: Style.font.bodySmall
@@ -249,7 +253,7 @@ Item {
       id: stampText
       anchors.centerIn: parent
       textFormat: Text.PlainText
-      text: card.tr.t("stamp.new")
+      text: card.tr.t(card.entry.reopened ? "stamp.reopened" : "stamp.new")
       color: Util.alpha(Commons.Color.accent, 0.95)
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
