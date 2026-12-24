@@ -206,3 +206,24 @@ function secondsUntilDue(state, now, hour) {
   if (state.error && state.lastSuccess < lastSlot(now, hour)) return Math.max(1, state.lastAttempt + RETRY_AFTER - now)
   return Math.max(1, lastSlot(now, hour) + 86400 - now)
 }
+
+// ---------------------------------------------------------------- the knock
+// The tickets clear the way for the map as the world clock's rows do for its
+// globe: one after the other, to alternate sides, tilting and shrinking as
+// they fall. `zoom` runs from 0, the list, to 1, the map.
+
+var KNOCK_STAGGER = 0.09
+var KNOCK_MAX_LEAD = 0.5
+var KNOCK_TILT = 14
+var KNOCK_SHRINK = 0.18
+
+function knockAt(index, zoom) {
+  var lead = Math.min(KNOCK_MAX_LEAD, index * KNOCK_STAGGER)
+  return Math.max(0, Math.min(1, (zoom - lead) / (1 - lead)))
+}
+function knockSide(index) { return index % 2 === 0 ? -1 : 1 }
+function knockX(index, zoom, throwX) { return knockAt(index, zoom) * knockSide(index) * throwX }
+// Squared, so tickets accelerate as they fall.
+function knockY(index, zoom, fall) { var p = knockAt(index, zoom); return p * p * fall }
+function knockTilt(index, zoom) { return knockAt(index, zoom) * knockSide(index) * KNOCK_TILT }
+function knockShrink(index, zoom) { return 1 - KNOCK_SHRINK * knockAt(index, zoom) }

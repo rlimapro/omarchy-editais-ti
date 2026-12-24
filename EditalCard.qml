@@ -19,6 +19,9 @@ Item {
   property color dim: Qt.darker(foreground, 1.55)
   property color fainter: Qt.darker(foreground, 2.1)
 
+  // Knocked aside by the map: opaque, since tickets pass over one another.
+  property bool flying: false
+
   signal activated()
   signal removed()
 
@@ -64,6 +67,14 @@ Item {
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
     onClicked: card.activated()
+  }
+
+  // Under the paper while flying, so the ticket below doesn't show through.
+  Rectangle {
+    anchors.fill: parent
+    visible: card.flying
+    radius: Style.cornerRadius
+    color: Commons.Color.popups.background
   }
 
   // The paper.

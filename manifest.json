@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.rlimapro.editais-ti",
   "name": "Editais TI",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "rlimapro",
   "description": "Notifies when a Brazilian public exam (concurso) publishes an edital with IT positions, read once a day from PCI Concursos, with a map of Brazil and a ticket per edital.",
   "kinds": [

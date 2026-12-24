@@ -160,6 +160,25 @@ BarWidget {
   readonly property bool opened: popupOpen
   // "list" or "map".
   property string mode: "list"
+  // One number drives the way between them, as in the world clock: 0 is the
+  // list, 1 the map. The map grows out of the little one in the title while the
+  // tickets are knocked aside; heavy on the way out, brisk on the way back.
+  property real zoom: mode === "map" ? 1 : 0
+  property int zoomDuration: 800
+  property int zoomEasing: Easing.OutQuart
+  readonly property real bigMapOpacity: Util.clamp(zoom / 0.12, 0, 1)
+  Behavior on zoom {
+    NumberAnimation {
+      duration: Style.duration(root.zoomDuration)
+      easing.type: root.zoomEasing
+    }
+  }
+  // The timing is set before the mode flips, so the animation never reads a stale one.
+  function setMode(next) {
+    zoomDuration = next === "map" ? 800 : 500
+    zoomEasing = next === "map" ? Easing.OutQuart : Easing.InOutCubic
+    mode = next
+  }
   // The state the list is narrowed to, "" for all.
   property string region: ""
   // Which fact the arched caption tells; a click moves on to the next.
@@ -176,7 +195,7 @@ BarWidget {
   function close() {
     if (!popupOpen) return
     popupOpen = false
-    mode = "list"
+    setMode("list")
     region = ""
     // Seen once the card has faded, so the dots don't vanish while it's on screen.
     if (!popup.visible) markAllRead()
@@ -192,7 +211,7 @@ BarWidget {
 
   function pickState(uf) {
     region = region === uf ? "" : uf
-    mode = "list"
+    setMode("list")
   }
 
   function stateName(uf) {
@@ -290,7 +309,7 @@ BarWidget {
         var end = Math.max(0, flick.contentHeight - flick.height)
         flick.contentY = Math.max(0, Math.min(end, flick.contentY + dy * Style.space(60)))
       }
-      onCloseRequested: root.mode === "map" ? root.mode = "list" : root.close()
+      onCloseRequested: root.mode === "map" ? root.setMode("list") : root.close()
       onTabRequested: function(direction) { if (root.bar) root.bar.switchPanelFrom(root, direction) }
 
       Column {
@@ -322,6 +341,7 @@ BarWidget {
           }
 
           Row {
+            id: heroRow
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Style.space(9)
 
@@ -334,6 +354,7 @@ BarWidget {
               height: width
 
               BrazilMap {
+                id: littleMap
                 anchors.fill: parent
                 lit: root.states
                 picked: root.region
@@ -341,8 +362,7 @@ BarWidget {
                 solid: true
                 scanning: root.collecting
                 lineWidth: 0.5
-                opacity: root.mode === "map" ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
+                opacity: 1 - root.bigMapOpacity
               }
 
               // In map mode the little map becomes the way back.
@@ -353,9 +373,8 @@ BarWidget {
                 color: heroMouse.containsMouse ? root.fg : root.dim
                 font.family: Style.font.family
                 font.pixelSize: Math.round(heroMap.width * 0.8)
-                opacity: root.mode === "map" ? 1 : 0
+                opacity: Util.clamp((root.zoom - 0.2) / 0.35, 0, 1)
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
               }
 
               MouseArea {
@@ -363,7 +382,7 @@ BarWidget {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.mode = root.mode === "map" ? "list" : "map"
+                onClicked: root.setMode(root.mode === "map" ? "list" : "map")
               }
 
               PanelToolTip {
@@ -376,169 +395,249 @@ BarWidget {
           }
         }
 
-        // ---- map mode
+        // ---- stage
+        // The list and the map share it; its height follows the zoom. Not
+        // clipped, so the map can start from the title above it.
         Item {
-          id: mapStage
+          id: stage
           width: parent.width
-          visible: root.mode === "map"
-          height: visible ? bigMap.height + mapInfo.implicitHeight + Style.space(8) : 0
-          opacity: visible ? 1 : 0
-          scale: visible ? 1 : 0.97
-          Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
-          Behavior on scale { NumberAnimation { duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+          height: listWrap.implicitHeight + (mapStage.height - listWrap.implicitHeight) * root.zoom
 
-          BrazilMap {
-            id: bigMap
-            width: parent.width
-            height: width * 0.9
-            lit: root.states
-            picked: root.region
-            labels: true
-            interactive: true
-            nationalLabel: strings.t("map.national")
-            scanning: root.collecting
-            lineWidth: 1
-            onStatePicked: function(uf) { if (root.states[uf]) root.pickState(uf) }
-          }
+          // Clipped, so knocked tickets fall out of the panel.
+          Item {
+            anchors.fill: parent
+            clip: root.zoom > 0
 
-          // What is under the pointer, or how to read the map.
-          Text {
-            id: mapInfo
-            anchors.top: bigMap.bottom
-            anchors.topMargin: Style.space(8)
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: {
-              const _ = strings.language
-              var uf = bigMap.hovered
-              if (uf === "") return strings.t("map.hint")
-              var s = root.states[uf]
-              if (!s) return strings.t("map.noneIn").arg(uf)
-              return strings.tn("map.stateEditais", s.count).arg(uf).arg(Commons.I18n.formatNumber(s.count))
-                + "  ·  " + strings.tn("row.vacancies", s.vacancies).arg(Commons.I18n.formatNumber(s.vacancies))
-            }
-            color: bigMap.hovered !== "" ? root.fg : root.dim
-            font.family: Style.font.family
-            font.pixelSize: Style.font.bodySmall
-          }
-        }
-
-        // ---- list mode
-        Column {
-          width: parent.width
-          spacing: Style.space(10)
-          visible: root.mode === "list"
-
-          // The state the list is narrowed to.
-          Rectangle {
-            visible: root.region !== ""
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: regionRow.implicitWidth + Style.space(16)
-            height: regionRow.implicitHeight + Style.space(6)
-            radius: height / 2
-            color: Util.alpha(Commons.Color.accent, regionMouse.containsMouse ? 0.3 : 0.18)
-
-            Row {
-              id: regionRow
-              anchors.centerIn: parent
-              spacing: Style.space(6)
-              Text {
-                textFormat: Text.PlainText
-                text: strings.t("region.only").arg(root.stateName(root.region))
-                color: root.fg
-                font.family: Style.font.family
-                font.pixelSize: Style.font.caption
-              }
-              Text {
-                textFormat: Text.PlainText
-                text: "󰅖"
-                color: root.fg
-                font.family: Style.font.family
-                font.pixelSize: Style.font.caption
-              }
-            }
-
-            MouseArea {
-              id: regionMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: root.region = ""
-            }
-          }
-
-          Rectangle {
-            width: parent.width
-            visible: root.failed
-            height: visible ? errorText.implicitHeight + Style.space(10) * 2 : 0
-            radius: Style.cornerRadius
-            color: Util.alpha(Commons.Color.urgent, 0.16)
-
-            Text {
-              id: errorText
-              x: Style.space(12)
-              width: parent.width - Style.space(24)
-              anchors.verticalCenter: parent.verticalCenter
-              textFormat: Text.PlainText
-              wrapMode: Text.Wrap
-              text: strings.t(root.store.error === "parse" ? "error.parse" : "error.network")
-              color: root.fg
-              font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
-            }
-          }
-
-          Text {
-            width: parent.width
-            visible: root.shown.length === 0
-            topPadding: Style.space(14)
-            bottomPadding: Style.space(14)
-            horizontalAlignment: Text.AlignHCenter
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: root.neverChecked ? strings.t("empty.never") : strings.t("empty")
-            color: root.dim
-            lineHeight: 1.4
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
-          }
-
-          Flickable {
-            id: flick
-            width: parent.width
-            visible: root.shown.length > 0
-            height: Math.min(list.implicitHeight, Style.space(470))
-            contentWidth: width
-            contentHeight: list.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
-
-            WheelScroll { flickable: flick; stepHeight: Style.space(40) }
-
+            // ---- list mode
             Column {
-              id: list
-              width: flick.width
-              spacing: Style.space(8)
+              id: listWrap
+              width: parent.width
+              spacing: Style.space(10)
+              visible: root.zoom < 1
+              enabled: root.mode === "list"
+              // What isn't a ticket just makes way.
+              readonly property real restOpacity: Util.clamp(1 - root.zoom / 0.4, 0, 1)
 
-              Repeater {
-                model: root.shown
+              // The state the list is narrowed to.
+              Rectangle {
+                visible: root.region !== ""
+                opacity: listWrap.restOpacity
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: regionRow.implicitWidth + Style.space(16)
+                height: regionRow.implicitHeight + Style.space(6)
+                radius: height / 2
+                color: Util.alpha(Commons.Color.accent, regionMouse.containsMouse ? 0.3 : 0.18)
 
-                EditalCard {
-                  required property var modelData
-                  width: list.width
-                  entry: modelData
-                  tr: strings
-                  now: root.nowTick
-                  foreground: root.fg
-                  dim: root.dim
-                  fainter: root.fainter
-                  onActivated: root.openEdital(entry)
-                  onRemoved: root.dismiss(entry.id)
+                Row {
+                  id: regionRow
+                  anchors.centerIn: parent
+                  spacing: Style.space(6)
+                  Text {
+                    textFormat: Text.PlainText
+                    text: strings.t("region.only").arg(root.stateName(root.region))
+                    color: root.fg
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                  }
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "󰅖"
+                    color: root.fg
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                  }
+                }
+
+                MouseArea {
+                  id: regionMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.region = ""
                 }
               }
+
+              Rectangle {
+                width: parent.width
+                visible: root.failed
+                opacity: listWrap.restOpacity
+                height: visible ? errorText.implicitHeight + Style.space(10) * 2 : 0
+                radius: Style.cornerRadius
+                color: Util.alpha(Commons.Color.urgent, 0.16)
+
+                Text {
+                  id: errorText
+                  x: Style.space(12)
+                  width: parent.width - Style.space(24)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  wrapMode: Text.Wrap
+                  text: strings.t(root.store.error === "parse" ? "error.parse" : "error.network")
+                  color: root.fg
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.bodySmall
+                }
+              }
+
+              Text {
+                width: parent.width
+                visible: root.shown.length === 0
+                opacity: listWrap.restOpacity
+                topPadding: Style.space(14)
+                bottomPadding: Style.space(14)
+                horizontalAlignment: Text.AlignHCenter
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                text: root.neverChecked ? strings.t("empty.never") : strings.t("empty")
+                color: root.dim
+                lineHeight: 1.4
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              Flickable {
+                id: flick
+                width: parent.width
+                visible: root.shown.length > 0
+                height: Math.min(list.implicitHeight, Style.space(470))
+                contentWidth: width
+                contentHeight: list.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+
+                // The topmost ticket in view: the knock starts from it, wherever
+                // the list is scrolled to.
+                readonly property int firstInView: {
+                  for (var i = 0; i < tickets.count; i++) {
+                    var t = tickets.itemAt(i)
+                    if (t && t.y + t.height > contentY) return i
+                  }
+                  return 0
+                }
+                readonly property real knockFall: height + Style.space(220)
+
+                WheelScroll { flickable: flick; stepHeight: Style.space(40) }
+
+                Column {
+                  id: list
+                  width: flick.width
+                  spacing: Style.space(8)
+
+                  Repeater {
+                    id: tickets
+                    model: root.shown
+
+                    EditalCard {
+                      id: ticket
+                      required property var modelData
+                      required property int index
+                      readonly property int slot: Math.max(0, index - flick.firstInView)
+                      width: list.width
+                      // Transforms leave the list's layout alone.
+                      transform: [
+                        Rotation {
+                          origin.x: ticket.width / 2
+                          origin.y: ticket.height / 2
+                          angle: Model.knockTilt(ticket.slot, root.zoom)
+                        },
+                        Scale {
+                          origin.x: ticket.width / 2
+                          origin.y: ticket.height / 2
+                          xScale: Model.knockShrink(ticket.slot, root.zoom)
+                          yScale: Model.knockShrink(ticket.slot, root.zoom)
+                        },
+                        Translate {
+                          x: Model.knockX(ticket.slot, root.zoom, Style.space(95))
+                          y: Model.knockY(ticket.slot, root.zoom, flick.knockFall)
+                        }
+                      ]
+                      entry: modelData
+                      flying: root.zoom > 0
+                      tr: strings
+                      now: root.nowTick
+                      foreground: root.fg
+                      dim: root.dim
+                      fainter: root.fainter
+                      onActivated: root.openEdital(entry)
+                      onRemoved: root.dismiss(entry.id)
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // ---- map mode
+          Item {
+            id: mapStage
+            width: parent.width
+            height: bigMap.height + mapInfo.implicitHeight + Style.space(8)
+            // Drawn unseen while the pointer is on the little map, so the first
+            // flight has a map to show.
+            visible: root.zoom > 0 || heroMouse.containsMouse
+            enabled: root.mode === "map"
+            opacity: root.bigMapOpacity
+
+            // The little map's center in here, where the big one grows from. The
+            // unused sum makes it recompute when the layout above moves.
+            readonly property point heroCenter: {
+              var _ = heroRow.x + heroRow.y + heroRow.parent.y + heroMap.x + heroMap.y + heroMap.width + stage.y + stage.width
+              return heroMap.mapToItem(stage, heroMap.width / 2, heroMap.height / 2)
+            }
+
+            BrazilMap {
+              id: bigMap
+              width: parent.width
+              height: width * 0.9
+              lit: root.states
+              picked: root.region
+              labels: true
+              interactive: true
+              nationalLabel: strings.t("map.national")
+              scanning: root.collecting
+              lineWidth: 1
+              onStatePicked: function(uf) { if (root.states[uf]) root.pickState(uf) }
+
+              // Scaled about its center, then carried from the little map.
+              readonly property real startScale: side > 0 ? littleMap.side / side : 0.1
+              transform: [
+                Scale {
+                  origin.x: bigMap.width / 2
+                  origin.y: bigMap.height / 2
+                  xScale: bigMap.startScale + (1 - bigMap.startScale) * root.zoom
+                  yScale: bigMap.startScale + (1 - bigMap.startScale) * root.zoom
+                },
+                Translate {
+                  x: (mapStage.heroCenter.x - bigMap.width / 2) * (1 - root.zoom)
+                  y: (mapStage.heroCenter.y - bigMap.height / 2) * (1 - root.zoom)
+                }
+              ]
+            }
+
+            // What is under the pointer, or how to read the map.
+            Text {
+              id: mapInfo
+              // Arrives once the map has landed.
+              opacity: Util.clamp((root.zoom - 0.74) / 0.26, 0, 1)
+              anchors.top: bigMap.bottom
+              anchors.topMargin: Style.space(8)
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              textFormat: Text.PlainText
+              wrapMode: Text.Wrap
+              text: {
+                const _ = strings.language
+                var uf = bigMap.hovered
+                if (uf === "") return strings.t("map.hint")
+                var s = root.states[uf]
+                if (!s) return strings.t("map.noneIn").arg(uf)
+                return strings.tn("map.stateEditais", s.count).arg(uf).arg(Commons.I18n.formatNumber(s.count))
+                  + "  ·  " + strings.tn("row.vacancies", s.vacancies).arg(Commons.I18n.formatNumber(s.vacancies))
+              }
+              color: bigMap.hovered !== "" ? root.fg : root.dim
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
             }
           }
         }
@@ -620,7 +719,7 @@ BarWidget {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
-    function map(): void { root.open(); root.mode = "map" }
+    function map(): void { root.open(); root.setMode("map") }
     function refresh(): void { root.refresh() }
     function unread(): string { return String(root.unseen) }
   }

@@ -1,7 +1,7 @@
 // node tests/model.test.js — exercises Model.js without the shell.
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(".pragma library", "")
-const M = new Function(src + "; return { isOpen, secondsToMidnight, parseState, isDue, secondsUntilDue, lastSlot, daysLeft, windowProgress, splitOrg, byState, sorted, unreadCount, stateAt }")()
+const M = new Function(src + "; return { isOpen, secondsToMidnight, parseState, isDue, secondsUntilDue, lastSlot, daysLeft, windowProgress, splitOrg, byState, sorted, unreadCount, stateAt, knockX, knockY, knockTilt, knockShrink }")()
 
 let tests = 0
 function test(name, fn) { fn(); tests++; console.log("ok -", name) }
@@ -92,6 +92,18 @@ test("closed editais are hidden from midnight on", () => {
 test("reopened survives parsing", () => {
   const s = M.parseState(JSON.stringify({ editais: [Object.assign({}, good, { reopened: true })] }))
   assert.strictEqual(s.editais[0].reopened, true)
+})
+
+test("tickets rest in the list and are gone on the map", () => {
+  for (const i of [0, 1, 5, 40]) {
+    assert.strictEqual(Math.abs(M.knockX(i, 0, 95)), 0)
+    assert.strictEqual(M.knockY(i, 0, 600), 0)
+    assert.strictEqual(Math.abs(M.knockTilt(i, 0)), 0)
+    assert.strictEqual(M.knockShrink(i, 0), 1)
+    assert.strictEqual(M.knockY(i, 1, 600), 600)
+  }
+  assert.ok(M.knockY(0, 0.5, 600) > M.knockY(1, 0.5, 600))
+  assert.ok(M.knockX(0, 0.5, 95) < 0 && M.knockX(1, 0.5, 95) > 0)
 })
 
 console.log(tests + " tests passed")
